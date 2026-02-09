@@ -1,0 +1,86 @@
+Configuration	LoRA_concentrator_network
+STM32CubeMX 	6.15.0
+Date	11/17/2025
+MCU	STM32F051K8Tx
+
+
+
+PERIPHERALS	MODES	FUNCTIONS	PINS
+SYS	Serial_Wire	SYS_SWCLK	PA14
+SYS	Serial_Wire	SYS_SWDIO	PA13
+SYS	SysTick	SYS_VS_Systick	VP_SYS_VS_Systick
+TIM14	Enable_Timer	TIM14_VS_ClockSourceINT	VP_TIM14_VS_ClockSourceINT
+USART1	Asynchronous	USART1_RX	PA10
+USART1	Asynchronous	USART1_TX	PA9
+USART2	Asynchronous	USART2_RX	PA3
+USART2	Asynchronous	USART2_TX	PA2
+
+
+
+Pin Nb	PINs	FUNCTIONs	LABELs
+8	PA2	USART2_TX	
+9	PA3	USART2_RX	
+13	PA7	GPIO_Output	GPIO_IO1
+14	PB0	GPIO_Output	MODULE_M0
+15	PB1	GPIO_Output	MODULE_M1
+19	PA9	USART1_TX	
+20	PA10	USART1_RX	
+23	PA13	SYS_SWDIO	
+24	PA14	SYS_SWCLK	
+25	PA15	GPIO_Input	MODULE_AUX
+26	PB3	GPIO_Output	G_COMM
+27	PB4	GPIO_Output	R_ERROR
+28	PB5	GPIO_Output	G_WRK
+PERIPHERALS	MODES	FUNCTIONS	PINS
+SYS	Serial_Wire	SYS_SWCLK	PA14
+SYS	Serial_Wire	SYS_SWDIO	PA13
+SYS	SysTick	SYS_VS_Systick	VP_SYS_VS_Systick
+TIM14	Enable_Timer	TIM14_VS_ClockSourceINT	VP_TIM14_VS_ClockSourceINT
+USART1	Asynchronous	USART1_RX	PA10
+USART1	Asynchronous	USART1_TX	PA9
+USART2	Asynchronous	USART2_RX	PA3
+USART2	Asynchronous	USART2_TX	PA2
+
+
+
+Pin Nb	PINs	FUNCTIONs	LABELs
+8	PA2	USART2_TX	
+9	PA3	USART2_RX	
+13	PA7	GPIO_Output	GPIO_IO1
+14	PB0	GPIO_Output	MODULE_M0
+15	PB1	GPIO_Output	MODULE_M1
+19	PA9	USART1_TX	
+20	PA10	USART1_RX	
+23	PA13	SYS_SWDIO	
+24	PA14	SYS_SWCLK	
+25	PA15	GPIO_Input	MODULE_AUX
+26	PB3	GPIO_Output	G_COMM
+27	PB4	GPIO_Output	R_ERROR
+28	PB5	GPIO_Output	G_WRK
+
+
+
+SOFTWARE PROJECT
+
+Project Settings : 
+Project Name : LoRA_concentrator_network
+Project Folder : C:\Users\gvel\work\INOKRON\LoRA_concentrator_network
+Toolchain / IDE : STM32CubeIDE
+Firmware Package Name and Version : STM32Cube FW_F0 V1.11.5
+
+
+Code Generation Settings : 
+STM32Cube MCU packages and embedded software packs : Copy only the necessary library files
+Generate peripheral initialization as a pair of '.c/.h' files per peripheral : No
+Backup previously generated files when re-generating : No
+Delete previously generated files when not re-generated : Yes
+Set all free pins as analog (to optimize the power consumption) : No
+
+
+Toolchains Settings : 
+Compiler Optimizations : 
+
+
+
+
+
