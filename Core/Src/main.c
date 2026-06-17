@@ -82,7 +82,7 @@ uint8_t LoRA_rx_buffer[10]; 		// LoRA module RX
 uint8_t rx_circ_buf[RX_BUF_SIZE];
 volatile uint16_t rx_head = 0;
 volatile uint16_t rx_tail = 0;
-uint32_t communication_alerting_cnt=300; //set error by default
+volatile uint32_t communication_alerting_cnt=300; //set error by default
 
 // helper functions for debugging
 void vprint(const char *fmt, va_list argp)
@@ -103,23 +103,20 @@ void my_printf(const char *fmt, ...) // custom printf() function
 }
 uint32_t MCU_Unique_ID()
 {
-	// Read the STM32F051 unique ID (96-bit)
+	// Fold the 96-bit factory unique ID down to one 32-bit word for logging
 	uint32_t uid0 = *(uint32_t *)0x1FFFF7AC;
 	uint32_t uid1 = *(uint32_t *)0x1FFFF7B0;
 	uint32_t uid2 = *(uint32_t *)0x1FFFF7B4;
 
-	// Mix the values to create a good seed
-	uint32_t seed = uid0 ^ uid1 ^ uid2;
-	return seed;
+	return uid0 ^ uid1 ^ uid2;
 }
 
-// ---------- UART RX from selected distance sensor complete callback ----------
+// ---------- UART byte-received callback (USART1 = LoRa module, USART2 = Raspberry Pi) ----------
 void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
 {
     if (huart->Instance == USART2) {
-    	// add received data into RX buffer from RaspberryPi
-    	// TODO add byte to RX buffer
-
+    	// Byte received from the Raspberry Pi link. Nothing consumes it yet;
+    	// re-arm reception so the UART stays live.
         HAL_UART_Receive_IT(&huart2, rx_buffer, 1);
     }
     if (huart->Instance == USART1)
@@ -127,7 +124,7 @@ void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
     	HAL_GPIO_WritePin(G_COMM_GPIO_Port,  G_COMM_Pin,  GPIO_PIN_SET);
     	uint16_t next_head = (rx_head + 1) % RX_BUF_SIZE;
 
-		// Overwrite protection (optional)
+		// Drop the byte if the buffer is full rather than overwriting unread data
 		if (next_head != rx_tail)
 		{
 			rx_circ_buf[rx_head] = LoRA_rx_buffer[0];
@@ -137,6 +134,18 @@ void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
     	HAL_UART_Receive_IT(&huart1, LoRA_rx_buffer, 1);
 
     }
+}
+
+// On a UART error (overrun, framing, noise) the HAL aborts the active
+// interrupt-driven receive and does not call RxCpltCallback, which would
+// otherwise leave that UART permanently un-armed. Re-arm it here so reception
+// keeps running.
+void HAL_UART_ErrorCallback(UART_HandleTypeDef *huart)
+{
+    if (huart->Instance == USART1)
+        HAL_UART_Receive_IT(&huart1, LoRA_rx_buffer, 1);
+    else if (huart->Instance == USART2)
+        HAL_UART_Receive_IT(&huart2, rx_buffer, 1);
 }
 
 uint16_t UART_Available(void)
@@ -149,11 +158,11 @@ uint16_t UART_Available(void)
 
 void UART_ResetBuffer(void)
 {
-    __disable_irq();     // optional, protects against race conditions
+    __disable_irq();     // guard against the RX ISR touching the buffer mid-reset
     memset(rx_circ_buf, 0, RX_BUF_SIZE);
     rx_head = 0;
     rx_tail = 0;
-    __enable_irq();      // optional
+    __enable_irq();
 }
 
 uint8_t UART_ReadByte(void)
@@ -163,7 +172,7 @@ uint8_t UART_ReadByte(void)
     return byte;
 }
 
-uint32_t global_100ms_counter=0;
+volatile uint32_t global_100ms_counter=0;
 //timer period elapsed callback function
 //Period elapsed callback in non blocking mode
 // Callback for  timer14, every 10 ms
@@ -255,22 +264,16 @@ void LED_indicator_init()
 
 }
 /*
- *  3 byte message
-	clean and efficient 24-bit communication protocol that fits:
-	Device ID (up to 32 devices → 5 bits)
-	Sensor Type (temperature, humidity, distance → 2 bytes)
-	Sensor Value (main payload)
-	CRC (error check)
-
-	Bits	Field	Size	Description
-	23–19	Device ID	5 bits	0–31 (supports 32 devices)
-	18–17	Sensor Type	2 bits	00 = Temp, 01 = Humidity, 10 = Distance, 11 = Reserved
-	16–3	Sensor Value	14 bits	Raw sensor reading (0–16383)
-	2–0	CRC3	3 bits	3-bit CRC (polynomial x³ + x + 1, 0x03)
-
-	|23 22 21 20 19|18 17|16 ........ 3|2 1 0|
-	|  Device ID   |Type |  Value(14)  |CRC3 |
-
+ * 24-bit sensor message layout (3 payload bytes):
+ *
+ *	Bits	Field		Size	Description
+ *	23–19	Device ID	5 bits	0–31 (up to 32 devices)
+ *	18–17	Sensor Type	2 bits	00 = Temp, 01 = Humidity, 10 = Distance, 11 = Reserved
+ *	16–3	Sensor Value	14 bits	Raw sensor reading (0–16383)
+ *	2–0	CRC3		3 bits	CRC (polynomial x³ + x + 1, 0x03)
+ *
+ *	|23 22 21 20 19|18 17|16 ........ 3|2 1 0|
+ *	|  Device ID   |Type |  Value(14)  |CRC3 |
  */
 
 uint8_t crc3(uint32_t data) {
@@ -412,7 +415,7 @@ int main(void)
 	  Process_UART_LoRA_module_Data();
 	  periodic_timer++;
 	 //if((global_100ms_counter%10)==0)
-		 if(abs(HAL_GetTick()-tick_counter)>1000)
+		 if((HAL_GetTick() - tick_counter) > 1000)
 		 {
 			 tick_counter = HAL_GetTick();
 	      	 toggle_LED_WRK_indicator();
