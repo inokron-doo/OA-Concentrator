@@ -11,3 +11,7 @@ build/
 *.list
 *.su
 *.cyclo
+
+# IDE specific
+.settings/
+*.launch
